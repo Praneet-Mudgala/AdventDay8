@@ -84,30 +84,75 @@
             audioCtx.resume();
         };
 
-        function draw() { 
+
+
+        function draw() {
             analyzer.getByteFrequencyData(data);
             ctx.clearRect(0, 0, canvas.width, canvas.height); 
 
-            const usefulBars = Math.floor(data.length * 0.75);
-            const barWidth = canvas.width / usefulBars;
+            const centerY = canvas.height / 2;
+            ctx.fillStyle = "white";
 
+            const usefulBars = Math.floor(data.length * 0.65);
+            const points = [];
 
             for (let i = 0; i < usefulBars; i++) {
-                const height = (data[i] / 255) * (canvas.height * 0.85);
-                const x = i * barWidth;
-                const y = canvas.height - height;
-
-                ctx.globalCompositeOperation = "difference";
-                ctx.fillStyle = "white";
-                ctx.fillRect(x, y, barWidth, height);
-
-                ctx.globalCompositeOperation = "source-over";
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
-                ctx.lineWidth = 2;
-                ctx.strokeRect(x, y, barWidth, height)
+                const strength = Math.pow(data[i] / 255, 1.3);
+                const amplitude = strength * (canvas.height * 0.4);
+                const x = (i / (usefulBars - 1)) * canvas.width;
+                points.push({ x, amplitude });
             }
+
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+
+            for (let i = 0; i < points.length - 1; i++) {
+                const midX = (points[i].x + points[i + 1].x) / 2;
+                const midY = centerY - (points[i].amplitude + points[i + 1].amplitude) / 2;
+                ctx.quadraticCurveTo(points[i].x, centerY - points[i].amplitude, midX, midY);
+            }
+            ctx.lineTo(canvas.width, centerY)
+
+
+            for (let i = points.length - 1; i > 0; i--) {
+                const midX = (points[i].x + points[i - 1].x) / 2;
+                const midY = centerY + (points[i].amplitude + points[i - 1].amplitude) / 2;
+                ctx.quadraticCurveTo(points[i].x, centerY + points[i].amplitude, midX, midY);
+            }
+            ctx.lineTo(0, centerY)
+
+            ctx.closePath();
+            ctx.fill();
+
             requestAnimationFrame(draw);
         }
+
+
+
+        // function draw() { 
+        //     analyzer.getByteFrequencyData(data);
+        //     ctx.clearRect(0, 0, canvas.width, canvas.height); 
+
+        //     const usefulBars = Math.floor(data.length * 0.75);
+        //     const barWidth = canvas.width / usefulBars;
+
+
+        //     for (let i = 0; i < usefulBars; i++) {
+        //         const height = (data[i] / 255) * (canvas.height * 0.85);
+        //         const x = i * barWidth;
+        //         const y = canvas.height - height;
+
+        //         ctx.globalCompositeOperation = "difference";
+        //         ctx.fillStyle = "white";
+        //         ctx.fillRect(x, y, barWidth, height);
+
+        //         ctx.globalCompositeOperation = "source-over";
+        //         ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+        //         ctx.lineWidth = 2;
+        //         ctx.strokeRect(x, y, barWidth, height)
+        //     }
+        //     requestAnimationFrame(draw);
+        // }
     </script>
 </body>
 </html>
