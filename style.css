@@ -87,5 +87,5 @@ input[type="file"]::file-selector-button:hover {
 #canvas {
     z-index: 2;
     pointer-events: none;
-    mix-blend-mode: difference;
+    mix-blend-mode: hard-light; 
 }
