@@ -2,30 +2,75 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Audio Visualizer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Visualizer!</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <input type="file" id="file" accept="audio/*">
-    <audio id="audio" src="song.mp3" controls></audio>
-    <canvas id="canvas" width="800" height="300"></canvas>
+
+    <div id="controls">
+        <label class="upload-group">
+            <span>Audio:</span>
+            <input type="file" id="audioFile" accept="audio/*">
+        </label>
+
+        <label class="upload-group">
+            <span>Video:</span>
+            <input type="file" id="videoFile" accept="video/*">
+        </label>
+
+        <audio id="audio" src="song.mp3" controls></audio>
+    </div>
+
+    <div id="stage">
+        <video id="video" src="video.mp4" muted loop playsinline></video>
+        <canvas id="canvas"></canvas>
+    </div>
 
     <script>
-        const file = document.getElementById("file"); 
-        const audio = document.getElementById("audio"); 
+        const audioFile = document.getElementById("audioFile"); 
+        const videoFile = document.getElementById("videoFile"); 
+        const audio = document.getElementById("audio");
+        const video = document.getElementById("video");
         const canvas = document.getElementById("canvas"); 
+        const stage = document.getElementById("stage");
         const ctx = canvas.getContext("2d"); 
 
-        file.onchange = () => { 
-         if (!file.files.length) return; 
-         audio.src = URL.createObjectURL(file.files[0]);
+        function resizeCanvas() {
+            canvas.width = stage.clientWidth;
+            canvas.height = stage.clientHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        audioFile.onchange = () => { 
+         if (!audioFile.files.length) return; 
+         audio.src = URL.createObjectURL(audioFile.files[0]);
         };
+
+        videoFile.onchange = () => {
+            if (!videoFile.files.length) return;
+            video.src = URL.createObjectURL(videoFile.files[0]);
+
+            if (!audio.paused) {
+                video.play();
+            }
+        }
+
+        audio.addEventListener("pause", () => video.pause());
+        audio.addEventListener("seeked", () => {
+            if (video.duration) {
+                video.currentTime = audio.currentTime % video.duration;
+            }
+        });
 
         let audioCtx; 
         let analyzer; 
         let data;
 
         audio.onplay = () => { 
+            video.play();
+
             if (!audioCtx) { 
                 audioCtx = new AudioContext(); 
                 const source = audioCtx.createMediaElementSource(audio);
@@ -42,15 +87,24 @@
         function draw() { 
             analyzer.getByteFrequencyData(data);
             ctx.clearRect(0, 0, canvas.width, canvas.height); 
-            const barWidth = canvas.width / data.length; 
-            for (let i = 0; i < data.length; i++) { 
-                const height = data[i];
-                ctx.fillRect(
-                    i * barWidth,
-                    canvas.height - height,
-                    barWidth - 1,
-                    height
-                ); 
+
+            const usefulBars = Math.floor(data.length * 0.75);
+            const barWidth = canvas.width / usefulBars;
+
+
+            for (let i = 0; i < usefulBars; i++) {
+                const height = (data[i] / 255) * (canvas.height * 0.85);
+                const x = i * barWidth;
+                const y = canvas.height - height;
+
+                ctx.globalCompositeOperation = "difference";
+                ctx.fillStyle = "white";
+                ctx.fillRect(x, y, barWidth, height);
+
+                ctx.globalCompositeOperation = "source-over";
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, barWidth, height)
             }
             requestAnimationFrame(draw);
         }
